@@ -28,6 +28,7 @@ Every phase is a working app you can use; the next phase extends the previous on
 | — | A choice after the new-word limit, new words mixed in | done, version 0.11.0 (01.11.2026) |
 | — | Compact Study session bar | done, version 0.11.1 (01.11.2026) |
 | — | Tooltips on icon buttons in Study | done, version 0.11.2 (01.11.2026) |
+| — | Cards: always A → Z, 🔊 and an example in every row | done, version 0.12.0 (05.12.2026) |
 | M-W0…W5 | Recallo: Mobile — the iPhone web app | done, published at https://k-coder-design.github.io/recallo/ (01.11.2026) |
 | — | iPhone fixes: surf icon, full screen, updates, Mexican stand-in voice | done, published (02.11.2026) |
 | — | Everything in the repository in English | done (02.11.2026) |
@@ -414,6 +415,17 @@ Result (02.11.2026): 421 automated tests pass (both databases); published. Confi
 
 Requested on 02.11.2026: the repository is public, so it is all in English — the interface (already was), docs (README, ROADMAP, PLAN, AGENTS, DEPLOY, UPGRADE, AGENT_PROMPT, the kit's START_HERE, the requirements), code comments and test names. Cyrillic stays only where the app must handle Russian text, each place marked with an English comment (D63).
 
+## Cards: always A → Z, 🔊 and an example in every row (0.12.0)
+
+Requested on 05.12.2026: alphabetical order in Cards for all cards and for a set; a pronunciation button and one example in the list rows. A mockup was approved first; after it the user asked for A → Z as the fixed order, with no switch.
+
+- **Order** (D64): the Cards page always lists cards A → Z by the main word, in All cards, No set and every set; the status filter works on top. While a search is typed, best matches stay first (D54). REST API and MCP keep newest first — `sort: 'az'` is a domain option the page passes.
+- **🔊** in every row plays the word with the main pronunciation (American for English, Argentina for Spanish) without opening the editor; it is the same `SpeakButton` as on the Study card and disappears where speech is unavailable. On the phone it sits next to "⋯".
+- **Example**: under the meaning, the card's first example with the word highlighted (the same masking as the answer side in Study) — one line on the Mac, up to two on the phone. Cards without examples look as before.
+- The 🔊 and status columns have fixed widths, so they line up from row to row.
+
+Result (05.12.2026): 433 automated tests pass (both databases). Checked in the built Mac app on a copy of the database: English starts "abandon, abysmally, an acquaintance, alleviate…", Spanish "el abuelo / la abuela, además, ¡Adiós!, el agua…", a set "¿cómo?, ¿Cuántos años tenés?…"; 🔊 speaks the word and does not open the editor; every row with an example shows it. Phone layout checked in the browser pane at 375×812 with test cards: the A → Z order, the example and 🔊 next to "⋯". The phone build is not republished on GitHub Pages yet.
+
 ## Backlog for future phases
 
 - **A third language of choice** (postponed by the user on 24.10.2026) — one more language space, for example French, German or Italian. The user picks the language in settings; the space is created next to English and Spanish with its own sets, progress and stats. The data is already split by `space_id`, so storage does not need rework. For now the language list is hard-coded, and it is necessary to:
@@ -478,3 +490,4 @@ Requested on 02.11.2026: the repository is public, so it is all in English — t
 | D61 | **A stand-in voice from a nearby region**: a pronunciation variant without a voice of its own region plays with a voice from a nearby region and is labelled with that region ("Mexican voice") next to its 🔊 on cards and in Settings → Voices; a voice that would sound like the other variant (Spain for Argentina) is never used. Reason: iPhone shares only its built-in voices with web apps (for Spanish — Mónica es-ES and Paulina es-MX), so downloaded voices like Isabela or Diego never reach Recallo there. Language codes match in any spelling (es_AR, es-ar). Approved by the user | 02.11.2026 |
 | D62 | **Updates take over by themselves**: the offline worker installs with fresh files (`cache: 'reload'`, past the browser's HTTP cache), the start page is network-first with a 4 s timeout (the saved copy only offline), and a new version takes over at once (`skipWaiting`). The page reloads to it, or during a Study session shows "New version ready · Reload" at the top. Reason: a stale start page from the HTTP cache pointed to deleted files and the app opened to a black screen | 02.11.2026 |
 | D63 | **Everything in the repository in English**: the interface, docs, code comments and test names. Cyrillic stays only where the app must handle Russian text (the user's meanings are Russian): test data for Russian search, emoji and import, the Russian stop words, and the user's word sets in `data/sets/`; each such place has an English comment. Reason: the repository is public | 02.11.2026 |
+| D64 | **A → Z in Cards**: `domain/cardSort.ts`. The key is the word in lower case without opening marks (¡ ¿ quotes, brackets, the slash of "el / la …") and without leading articles — English to/a/an/the, Spanish el/la/los/las/lo/un/una/unos/unas — removed repeatedly while a word remains ("el / la estudiante" → "estudiante"). Compared with `Intl.Collator` for the language (`sensitivity: base`, numeric), ties by the full word. `CardQuery.sort` = `newest` (default, API and MCP) or `az` (the Cards page); with a search the best-match order wins | 05.12.2026 |

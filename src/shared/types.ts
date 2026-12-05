@@ -327,6 +327,8 @@ export interface CardQuery {
   scope?: SetScope
   /** Search by word, meaning, examples and set name, best matches first (API-02, D54). */
   search?: string
+  /** Order without a search: newest first (the default, used by the API) or A → Z by the main word (D64). */
+  sort?: 'newest' | 'az'
 }
 
 export interface DuplicateCard {

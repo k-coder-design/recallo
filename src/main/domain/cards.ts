@@ -7,6 +7,7 @@ import { parseProgress, serializeProgress, toCardProgress, type Clock, type Fsrs
 import { cardCreateSchema, cardQuerySchema, cardUpdateSchema, spaceIdSchema } from './validation'
 import { isSameTerm } from './duplicates'
 import { searchCards } from './cardSearch'
+import { sortAlphabetically } from './cardSort'
 import { scopeCondition, type SetService } from './sets'
 import { normalizeTranscription, transcribe, transcribeAlt } from '../transcription'
 import { suggestEmoji, suggestEmojis } from '../emoji'
@@ -60,7 +61,7 @@ export class CardService {
   /** Cards of a language: the whole scope, a set or "no set", with search by word, meaning and set (API-02). */
   list(spaceId: SpaceId, query?: CardQuery): Card[] {
     const id = spaceIdSchema.parse(spaceId)
-    const { scope, search } = cardQuerySchema.parse(query)
+    const { scope, search, sort } = cardQuerySchema.parse(query)
     const condition = scopeCondition(scope)
     const rows = this.db
       .prepare(
@@ -73,7 +74,8 @@ export class CardService {
     // Search in JS, not via LIKE: SQLite cannot ignore case for Cyrillic and diacritics,
     // and we also need examples, typos and ordering by match quality (D54).
     const cards = this.hydrate(rows)
-    if (!search) return cards
+    // With a search the best match stays first (D54); A → Z orders the list itself (D64).
+    if (!search) return sort === 'az' ? sortAlphabetically(cards, id) : cards
     const setNames = new Map(rows.flatMap((r) => (r.set_id && r.set_name ? [[r.set_id, r.set_name] as const] : [])))
     return searchCards(cards, setNames, search)
   }

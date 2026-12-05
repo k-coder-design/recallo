@@ -1,12 +1,16 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { PRIMARY_ACCENTS } from '../../../shared/accents'
 import { CARD_STATUS_LABELS, CARD_STATUSES, cardStatus, type CardStatus } from '../../../shared/cardStatus'
-import type { Card, CardSet, SetScope, SpaceId } from '../../../shared/types'
+import { maskExample } from '../../../shared/masking'
+import type { Card, CardSet, Segment, SetScope, SpaceId } from '../../../shared/types'
 import { ActionSheet } from '../components/ActionSheet'
 import { DeleteSetDialog } from '../components/DeleteSetDialog'
 import { ExportDialog } from '../components/ExportDialog'
 import { ImportDialog } from '../components/ImportDialog'
+import { MaskedText } from '../components/MaskedText'
 import { Modal } from '../components/Modal'
 import { SetEditor } from '../components/SetEditor'
+import { SpeakButton } from '../components/SpeakButton'
 import { call, errorMessage } from '../lib/api'
 import { formatDue } from '../lib/format'
 import { IS_PHONE } from '../lib/platform'
@@ -52,7 +56,8 @@ export function CardsPage({ spaceId, onChanged }: Props) {
 
   const loadCards = useCallback(async () => {
     try {
-      setCards(await call('cards.list', spaceId, { scope, search }))
+      // The list is always A → Z by the main word (D64); while searching, best matches come first.
+      setCards(await call('cards.list', spaceId, { scope, search, sort: 'az' }))
       setError(null)
     } catch (e) {
       setError(errorMessage(e))
@@ -105,6 +110,17 @@ export function CardsPage({ spaceId, onChanged }: Props) {
     () => (cards && status ? cards.filter((card) => cardStatus(card.progress) === status) : cards),
     [cards, status]
   )
+
+  // The first example of each card with the word highlighted, worked out once per loaded list.
+  const examples = useMemo(() => {
+    const map = new Map<string, Segment[]>()
+    for (const card of cards ?? []) {
+      const first = card.examples[0]
+      if (first) map.set(card.id, maskExample(first.text, card.term, first.maskFragments, card.spaceId))
+    }
+    return map
+  }, [cards])
+  const speechLang = PRIMARY_ACCENTS[spaceId].lang
 
   const setName = (setId: string | null) => sets.find((s) => s.id === setId)?.name ?? null
   const title = scope.kind === 'all' ? 'All cards' : scope.kind === 'none' ? 'No set' : (currentSet?.name ?? 'Set')
@@ -261,32 +277,23 @@ export function CardsPage({ spaceId, onChanged }: Props) {
             {shown.map((card) =>
               IS_PHONE ? (
                 <li key={card.id} className="card-row">
-                  <button type="button" className="card-row-main" onClick={() => setEditing(card)}>
-                    <span className="term">
-                      {card.emoji && <span className="list-emoji">{card.emoji}</span>}
-                      {card.term}
-                    </span>
-                    <span className="meaning">{card.meaning}</span>
-                  </button>
+                  <RowText card={card} example={examples.get(card.id)} onOpen={() => setEditing(card)} />
                   <span className="card-row-meta">
                     <span className={`status status-${cardStatus(card.progress)}`}>
                       {CARD_STATUS_LABELS[cardStatus(card.progress)]}
                     </span>
                     {card.progress.state !== 'new' && <span className="due muted small">{formatDue(card.progress.due)}</span>}
                   </span>
+                  {/* On the phone 🔊 sits next to "⋯": both keep their place on the right, whatever the status. */}
+                  <SpeakButton text={card.term} lang={speechLang} compact />
                   <button type="button" className="icon-circle row-menu" onClick={() => setMenu(card)} aria-label={`Actions for ${card.term}`}>
                     ⋯
                   </button>
                 </li>
               ) : (
                 <li key={card.id} className="card-row">
-                  <button type="button" className="card-row-main" onClick={() => setEditing(card)}>
-                    <span className="term">
-                      {card.emoji && <span className="list-emoji">{card.emoji}</span>}
-                      {card.term}
-                    </span>
-                    <span className="meaning">{card.meaning}</span>
-                  </button>
+                  <RowText card={card} example={examples.get(card.id)} onOpen={() => setEditing(card)} />
+                  <SpeakButton text={card.term} lang={speechLang} compact />
                   <span className={`status status-${cardStatus(card.progress)}`}>
                     {CARD_STATUS_LABELS[cardStatus(card.progress)]}
                   </span>
@@ -454,6 +461,24 @@ export function CardsPage({ spaceId, onChanged }: Props) {
         />
       )}
     </section>
+  )
+}
+
+/** The row's word, meaning and first example; clicking it opens the editor. */
+function RowText({ card, example, onOpen }: { card: Card; example: Segment[] | undefined; onOpen: () => void }) {
+  return (
+    <button type="button" className="card-row-main" onClick={onOpen}>
+      <span className="term">
+        {card.emoji && <span className="list-emoji">{card.emoji}</span>}
+        {card.term}
+      </span>
+      <span className="meaning">{card.meaning}</span>
+      {example && (
+        <span className="row-example">
+          <MaskedText segments={example} mode="reveal" />
+        </span>
+      )}
+    </button>
   )
 }
 

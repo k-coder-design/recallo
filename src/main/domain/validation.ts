@@ -78,9 +78,10 @@ export const scopeSchema = z
 export const cardQuerySchema = z
   .object({
     scope: scopeSchema,
-    search: z.string().trim().max(200).optional()
+    search: z.string().trim().max(200).optional(),
+    sort: z.enum(['newest', 'az'], { error: 'Unknown sort order' }).default('newest')
   })
-  .default({ scope: { kind: 'all' } })
+  .default({ scope: { kind: 'all' }, sort: 'newest' })
 
 export const gradeSchema = z.enum(['remembered', 'forgot'], { error: 'Unknown grade' })
 

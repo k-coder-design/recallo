@@ -2,7 +2,7 @@
 
 A desktop app for remembering English and Spanish words and phrases: active recall and spaced repetition (FSRS).
 
-Requirements: [duocards_requirements.md](duocards_requirements.md). Decisions: [PLAN.md](PLAN.md). Phases and decisions D14+: [ROADMAP.md](ROADMAP.md). Installing on another Mac: [DEPLOY.md](DEPLOY.md). Notes for AI agents: [AGENTS.md](AGENTS.md). Current version: 0.11.2.
+Requirements: [duocards_requirements.md](duocards_requirements.md). Decisions: [PLAN.md](PLAN.md). Phases and decisions D14+: [ROADMAP.md](ROADMAP.md). Installing on another Mac: [DEPLOY.md](DEPLOY.md). Notes for AI agents: [AGENTS.md](AGENTS.md). Current version: 0.12.0.
 
 ## Features
 
@@ -10,6 +10,7 @@ Requirements: [duocards_requirements.md](duocards_requirements.md). Decisions: [
 - **Cards**: a word, a meaning in any language, examples (the word is hidden in them on the front), an emoji association, a transcription. Spanish has two pronunciations — 🇦🇷 Argentina and 🇪🇸 Spain, each with its own voice.
 - **Study**: the first meeting with a new word shows the whole card (word, pronunciation, meaning, examples) with a "New word" label and a single "Continue" button, without self-grading; then recall (meaning → word) with FSRS spaced repetition. Animations: the card flips when the answer is shown; after a new word the card leaves sideways, the next new word comes in from the right, and a recall rises from below. New words don't come back to back: after a meeting comes an already met word (early, if nothing is due), and when studying a set also learned words of that set that are closest to review. Swipe or the ← / → keys, undo the last grade (⌘Z), edit a card mid-session. The session bar is one compact line: the set, the ✨ new · ✓ remembered · ✗ forgot counters, the timer, ↶ and End session. Icon buttons ↶, ✎, 🗑 and the counters have quick hover tooltips; buttons with text and 🔊 have none.
 - **Search and filter in Cards**: search by part of a word, by the words of a phrase in any order, in meanings, examples, translations and set names, forgiving one typo in words of 5+ letters; best matches first. Status filter buttons (New, Introduced, Learning, Review, Relearning) with card counts.
+- **The Cards list is always A → Z**, in All cards and in every set, dictionary style: a phrase goes under its main word ("el padre / la madre" under P, "to run" under R, "¡Hasta luego!" under H), accents sort naturally (ñ after n). While searching, best matches come first. Every row has a 🔊 button with the main pronunciation and shows the card's first example with the word highlighted — on the Mac and on the phone.
 - **Delete mid-session**: the trash can in the corner of the Study card — with confirmation, then the next card right away.
 - **Typed answer mode** (Answer: Type on the Study screen): type the word; the app forgives case, accents, punctuation and one typo and suggests a grade, but you decide — "I was right" or "Count as forgot".
 - **Daily new-word limit** (Settings → Study, 10 by default): reviews are not limited; when the limit is reached you can take 5 more once. If the limit runs out mid-session and only later reviews remain, Study offers a choice: "Practice current words" (practice the started words without waiting until the session ends) or "Learn 5 new words".

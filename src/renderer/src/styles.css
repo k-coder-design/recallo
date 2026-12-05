@@ -499,6 +499,30 @@ h2 {
   white-space: nowrap;
 }
 
+/* The first example under the meaning (D64): the reading font of the card, one line on the Mac. */
+.card-row-main .row-example {
+  max-width: 100%;
+  margin-top: 2px;
+  overflow: hidden;
+  color: var(--muted);
+  font-family: var(--reading-font);
+  font-size: 14px;
+  font-style: italic;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.card-row-main .row-example mark.answer {
+  font-style: normal;
+}
+
+/* 🔊 in a list row is a quiet circle: smaller than on the Study card, so the row stays calm. */
+.card-row .speak-icon {
+  width: 30px;
+  height: 30px;
+  font-size: 14px;
+}
+
 .status {
   font-size: 12px;
   padding: 2px 8px;
@@ -896,7 +920,7 @@ textarea:focus {
   }
 
   .card-row {
-    grid-template-columns: 1fr auto;
+    grid-template-columns: minmax(0, 1fr) 34px 96px auto;
   }
 
   .card-row .due {
@@ -1742,7 +1766,12 @@ mark.answer {
 }
 
 .card-row {
-  grid-template-columns: minmax(0, 1fr) auto 90px 130px auto;
+  /* Text, 🔊, status, next review, set, Delete (D64). Fixed widths keep the columns aligned row to row. */
+  grid-template-columns: minmax(0, 1fr) 34px 96px 90px 130px auto;
+}
+
+.card-row .status {
+  justify-self: start;
 }
 
 select {
@@ -1811,7 +1840,7 @@ select {
   }
 
   .card-row {
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) 34px 96px auto;
   }
 
   .card-row .due,
@@ -3169,7 +3198,8 @@ select {
 }
 
 .phone .card-row {
-  grid-template-columns: minmax(0, 1fr) auto auto;
+  /* Text, status, 🔊, ⋯ (D64). */
+  grid-template-columns: minmax(0, 1fr) auto 30px auto;
   gap: 10px;
   padding: 12px 4px 12px 12px;
 }
@@ -3178,7 +3208,8 @@ select {
   font-size: 16px;
 }
 
-.phone .card-row .meaning {
+.phone .card-row .meaning,
+.phone .card-row .row-example {
   display: -webkit-box;
   overflow: hidden;
   white-space: normal;
