@@ -29,6 +29,7 @@ Every phase is a working app you can use; the next phase extends the previous on
 | — | Compact Study session bar | done, version 0.11.1 (01.11.2026) |
 | — | Tooltips on icon buttons in Study | done, version 0.11.2 (01.11.2026) |
 | — | Cards: always A → Z, 🔊 and an example in every row | done, version 0.12.0 (05.12.2026) |
+| — | Study several sets at once | done, version 0.13.0 (13.12.2026) |
 | M-W0…W5 | Recallo: Mobile — the iPhone web app | done, published at https://k-coder-design.github.io/recallo/ (01.11.2026) |
 | — | iPhone fixes: surf icon, full screen, updates, Mexican stand-in voice | done, published (02.11.2026) |
 | — | Everything in the repository in English | done (02.11.2026) |
@@ -426,6 +427,17 @@ Requested on 05.12.2026: alphabetical order in Cards for all cards and for a set
 
 Result (05.12.2026): 433 automated tests pass (both databases). Checked in the built Mac app on a copy of the database: English starts "abandon, abysmally, an acquaintance, alleviate…", Spanish "el abuelo / la abuela, además, ¡Adiós!, el agua…", a set "¿cómo?, ¿Cuántos años tenés?…"; 🔊 speaks the word and does not open the editor; every row with an example shows it. Phone layout checked in the browser pane at 375×812 with test cards: the A → Z order, the example and 🔊 next to "⋯". The phone build is not republished on GitHub Pages yet.
 
+## Study several sets at once (0.13.0)
+
+Requested on 13.12.2026: Study offered only one set or all cards; the user wants to pick several sets together. A plan was approved first: several sets only in Study (Cards and Export keep one set), the choice remembered.
+
+- **Picker** (D65): the "Study" dropdown became a list of checkboxes — "All cards", every set with its card count, and "No set". On the Mac it opens under the button; on the phone in a sheet at the bottom with "Done". Unticking everything returns to All cards; ticking a set while All cards is on switches to that set.
+- **Label**: "All cards", the set name, or "Verbs + 2 more"; the session bar shows the same, with every name in the tooltip.
+- **Remembered** per language in localStorage (`studyScope:en`, `studyScope:es`). Deleted sets drop out of the choice; if none is left, All cards.
+- **Rules**: the order of cards, the daily new-word limit and shared progress are as before; mixing new words with learned ones (D56) uses the learned words of all chosen sets.
+
+Result (13.12.2026): 449 automated tests pass (both databases). Checked in the phone build in the browser pane at 375×812 with test sets: two sets ticked → 3 new words, only those words were met, the choice survived a reload; the Mac popover checked in a dev run on a separate data folder. The phone build is not republished on GitHub Pages yet.
+
 ## Backlog for future phases
 
 - **A third language of choice** (postponed by the user on 24.10.2026) — one more language space, for example French, German or Italian. The user picks the language in settings; the space is created next to English and Spanish with its own sets, progress and stats. The data is already split by `space_id`, so storage does not need rework. For now the language list is hard-coded, and it is necessary to:
@@ -491,3 +503,4 @@ Result (05.12.2026): 433 automated tests pass (both databases). Checked in the b
 | D62 | **Updates take over by themselves**: the offline worker installs with fresh files (`cache: 'reload'`, past the browser's HTTP cache), the start page is network-first with a 4 s timeout (the saved copy only offline), and a new version takes over at once (`skipWaiting`). The page reloads to it, or during a Study session shows "New version ready · Reload" at the top. Reason: a stale start page from the HTTP cache pointed to deleted files and the app opened to a black screen | 02.11.2026 |
 | D63 | **Everything in the repository in English**: the interface, docs, code comments and test names. Cyrillic stays only where the app must handle Russian text (the user's meanings are Russian): test data for Russian search, emoji and import, the Russian stop words, and the user's word sets in `data/sets/`; each such place has an English comment. Reason: the repository is public | 02.11.2026 |
 | D64 | **A → Z in Cards**: `domain/cardSort.ts`. The key is the word in lower case without opening marks (¡ ¿ quotes, brackets, the slash of "el / la …") and without leading articles — English to/a/an/the, Spanish el/la/los/las/lo/un/una/unos/unas — removed repeatedly while a word remains ("el / la estudiante" → "estudiante"). Compared with `Intl.Collator` for the language (`sensitivity: base`, numeric), ties by the full word. `CardQuery.sort` = `newest` (default, API and MCP) or `az` (the Cards page); with a search the best-match order wins | 05.12.2026 |
+| D65 | **Several sets in one study scope**: `SetScope` got `{ kind: 'sets', setIds, includeUnset }` → `c.set_id IN (…) [OR c.set_id IS NULL]` in `scopeCondition`. Validation removes repeated ids, allows at most 200 and refuses an empty choice; unknown ids simply match nothing. The interface sends the simplest scope (one set stays `kind: 'set'`, only "No set" stays `none`), so one-set study is unchanged. Only Study uses it; Cards, Export, the REST API and MCP keep one set. The choice is kept per language in localStorage | 13.12.2026 |

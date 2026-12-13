@@ -67,11 +67,24 @@ export const setDeletePolicySchema = z.enum(['keep-cards', 'delete-cards'], {
   error: 'Choose what to do with the cards: keep-cards or delete-cards'
 })
 
+/** How many sets one study scope can combine (D65). */
+export const MAX_SCOPE_SETS = 200
+
 export const scopeSchema = z
   .discriminatedUnion('kind', [
     z.object({ kind: z.literal('all') }),
     z.object({ kind: z.literal('set'), setId: z.string().min(1) }),
-    z.object({ kind: z.literal('none') })
+    z.object({ kind: z.literal('none') }),
+    z
+      .object({
+        kind: z.literal('sets'),
+        setIds: z
+          .array(z.string().min(1))
+          .max(MAX_SCOPE_SETS, `Choose at most ${MAX_SCOPE_SETS} sets`)
+          .transform((ids) => [...new Set(ids)]),
+        includeUnset: z.boolean().default(false)
+      })
+      .refine((scope) => scope.setIds.length > 0 || scope.includeUnset, { error: 'Choose at least one set' })
   ])
   .default({ kind: 'all' })
 

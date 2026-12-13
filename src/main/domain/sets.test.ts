@@ -179,3 +179,98 @@ describe('study by set and undo', () => {
     expect(t.study.reveal(shown.presentationId).forgotCount).toBe(1)
   })
 })
+
+describe('study by several sets (D65)', () => {
+  /** Three sets and a card without a set; returns the ids. */
+  function threeSets() {
+    const t = setup()
+    const movie = t.sets.create({ spaceId: 'en', name: 'Movie' })
+    const travel = t.sets.create({ spaceId: 'en', name: 'Travel' })
+    const work = t.sets.create({ spaceId: 'en', name: 'Work' })
+    const cards = {
+      movie: t.addCard({ term: 'thrilling', setId: movie.id }),
+      travel: t.addCard({ term: 'layover', setId: travel.id }),
+      work: t.addCard({ term: 'deadline', setId: work.id }),
+      loose: t.addCard({ term: 'loophole' })
+    }
+    return { t, movie, travel, work, cards }
+  }
+
+  /** Meets every new card the scope offers; returns the met card ids in order. */
+  function meetScope(t: ReturnType<typeof setup>, scope: Parameters<typeof t.study.counts>[1]) {
+    const met: string[] = []
+    for (;;) {
+      const next = t.study.next('en', { scope })
+      if (next.kind !== 'card' || next.mode !== 'intro') return met
+      t.study.grade(next.presentationId, 'remembered')
+      met.push(next.cardId)
+    }
+  }
+
+  it('counts and shows only the cards of the chosen sets', () => {
+    const { t, movie, travel, cards } = threeSets()
+    const scope = { kind: 'sets' as const, setIds: [movie.id, travel.id], includeUnset: false }
+    expect(t.study.counts('en', scope)).toMatchObject({ due: 0, new: 2 })
+    expect(meetScope(t, scope)).toEqual([cards.movie.id, cards.travel.id])
+
+    // Progress is shared: in the whole language only the other two words are still new.
+    expect(t.study.counts('en')).toMatchObject({ new: 2 })
+    t.advance(MINUTE)
+    expect(t.study.counts('en', scope)).toMatchObject({ due: 2, new: 0 })
+  })
+
+  it('adds the cards without a set when "No set" is ticked', () => {
+    const { t, work, cards } = threeSets()
+    const scope = { kind: 'sets' as const, setIds: [work.id], includeUnset: true }
+    expect(t.study.counts('en', scope)).toMatchObject({ new: 2 })
+    expect(meetScope(t, scope)).toEqual([cards.work.id, cards.loose.id])
+    // "No set" alone, in the several-sets form, is the same as the "no set" scope.
+    expect(t.study.counts('en', { kind: 'sets', setIds: [], includeUnset: true })).toEqual(t.study.counts('en', { kind: 'none' }))
+  })
+
+  it('keeps the daily new-word limit across the chosen sets', () => {
+    const { t, movie, travel, work } = threeSets()
+    t.limits.setNewPerDay('en', 1)
+    const scope = { kind: 'sets' as const, setIds: [movie.id, travel.id, work.id], includeUnset: false }
+    expect(t.study.counts('en', scope)).toMatchObject({ new: 1, newWaiting: 2 })
+    expect(meetScope(t, scope)).toHaveLength(1)
+    expect(t.study.counts('en', scope)).toMatchObject({ new: 0, newWaiting: 2 })
+  })
+
+  it('mixes new words with learned words of the chosen sets (D56)', () => {
+    const t = setup()
+    const movie = t.sets.create({ spaceId: 'en', name: 'Movie' })
+    const travel = t.sets.create({ spaceId: 'en', name: 'Travel' })
+    const known = t.addCard({ term: 'known', setId: movie.id })
+    t.introduceAll()
+    t.answer('remembered')
+    t.advance(10 * MINUTE)
+    t.answer('remembered')
+    expect(t.cards.get(known.id).progress.state).toBe('review')
+
+    const fresh = t.addCard({ term: 'fresh', setId: travel.id })
+    t.addCard({ term: 'fresher', setId: travel.id })
+    const scope = { kind: 'sets' as const, setIds: [movie.id, travel.id], includeUnset: false }
+    const first = expectIntro(t.study.next('en', { scope }))
+    expect(first.cardId).toBe(fresh.id)
+    t.study.grade(first.presentationId, 'remembered')
+    // A learned word of another chosen set comes instead of a second new word in a row.
+    expect(expectRecall(t.study.next('en', { scope, avoidCardId: fresh.id, afterNew: true })).cardId).toBe(known.id)
+  })
+
+  it('undo returns counters of the chosen sets', () => {
+    const { t, movie, travel } = threeSets()
+    const scope = { kind: 'sets' as const, setIds: [movie.id, travel.id], includeUnset: false }
+    const shown = expectIntro(t.study.next('en', { scope }))
+    const result = t.study.grade(shown.presentationId, 'remembered')
+    expect(t.study.undo(result.reviewId, scope).next.counts).toMatchObject({ new: 2 })
+  })
+
+  it('ignores repeated and unknown set ids, refuses an empty choice', () => {
+    const { t, movie } = threeSets()
+    expect(t.study.counts('en', { kind: 'sets', setIds: [movie.id, movie.id, 'deleted-set'], includeUnset: false })).toMatchObject({
+      new: 1
+    })
+    expect(codeOf(() => t.study.counts('en', { kind: 'sets', setIds: [], includeUnset: false }))).toBe('VALIDATION')
+  })
+})

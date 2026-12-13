@@ -128,7 +128,13 @@ export class TransferService {
     const cards = this.cards.list(id, { scope: parsedScope }).reverse()
     const sets = this.sets.list(id)
     const scopeName =
-      parsedScope.kind === 'set' ? (sets.find((s) => s.id === parsedScope.setId)?.name ?? 'set') : parsedScope.kind === 'none' ? 'no-set' : 'all'
+      parsedScope.kind === 'set'
+        ? (sets.find((s) => s.id === parsedScope.setId)?.name ?? 'set')
+        : parsedScope.kind === 'none'
+          ? 'no-set'
+          : parsedScope.kind === 'sets'
+            ? 'sets'
+            : 'all'
     const date = this.now().toISOString().slice(0, 10)
     const base = `Recallo ${id === 'en' ? 'English' : 'Spanish'} ${scopeName} ${date}`.replace(/[\\/:*?"<>|]/g, '-')
     return format === 'csv'

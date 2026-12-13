@@ -320,8 +320,15 @@ export interface SetUpdateInput {
 /** What to do with cards when a set is deleted — always chosen explicitly (SET-09, SET-11). */
 export type SetDeletePolicy = 'keep-cards' | 'delete-cards'
 
-/** Study scope and list filter: all cards of the language, one set, or "no set". */
-export type SetScope = { kind: 'all' } | { kind: 'set'; setId: string } | { kind: 'none' }
+/**
+ * Study scope and list filter: all cards of the language, one set, "no set",
+ * or several sets together, optionally with the cards that have no set (D65).
+ */
+export type SetScope =
+  | { kind: 'all' }
+  | { kind: 'set'; setId: string }
+  | { kind: 'none' }
+  | { kind: 'sets'; setIds: string[]; includeUnset: boolean }
 
 export interface CardQuery {
   scope?: SetScope

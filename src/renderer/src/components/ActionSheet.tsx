@@ -13,13 +13,15 @@ interface Props {
   onClose: () => void
   /** Extra content above the action list (e.g. a set picker). */
   children?: ReactNode
+  /** The bottom button's label: "Cancel", or "Done" when the content applies changes right away. */
+  cancelLabel?: string
 }
 
 /**
  * An action menu at the bottom of the screen for the phone (W3): like the iOS system menu — a list of large buttons
  * and "Cancel". Choosing an action closes the menu; tapping outside closes it too.
  */
-export function ActionSheet({ title, actions, onClose, children }: Props) {
+export function ActionSheet({ title, actions, onClose, children, cancelLabel = 'Cancel' }: Props) {
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') onClose()
@@ -49,7 +51,7 @@ export function ActionSheet({ title, actions, onClose, children }: Props) {
           ))}
         </div>
         <button type="button" className="sheet-action sheet-cancel" onClick={onClose}>
-          Cancel
+          {cancelLabel}
         </button>
       </div>
     </div>

@@ -25,12 +25,14 @@ import {
 } from '../../../shared/sessionTimer'
 import { BackFace, DeleteButton, EditButton, RecallFrontFace } from '../components/CardFace'
 import { Modal } from '../components/Modal'
+import { SetScopePicker } from '../components/SetScopePicker'
 import { SwellCard } from '../components/Swell'
 import { SwipeCard } from '../components/SwipeCard'
 import { ApiError, call, errorMessage } from '../lib/api'
 import { backupAge, backupOverdue, markBackedUp } from '../lib/backupReminder'
 import { formatCountdown, plural } from '../lib/format'
 import { IS_PHONE } from '../lib/platform'
+import { loadStudyScope, pruneScope, saveStudyScope, scopeLabel, scopeNames } from '../lib/scopeChoice'
 import { usePersistentState } from '../lib/usePersistentState'
 import { CardEditor } from './CardEditor'
 
@@ -49,10 +51,6 @@ const arrowRight = IS_PHONE ? '' : ' →'
 
 /** The "clarify the definition" hint appears on words that are often forgotten (SRS-12). */
 const FORGOT_HINT_THRESHOLD = 3
-
-const scopeKey = (scope: SetScope) => (scope.kind === 'set' ? `set:${scope.setId}` : scope.kind)
-const scopeFromKey = (key: string): SetScope =>
-  key.startsWith('set:') ? { kind: 'set', setId: key.slice(4) } : key === 'none' ? { kind: 'none' } : { kind: 'all' }
 
 type Phase = 'idle' | 'session' | 'timeup' | 'summary'
 
@@ -109,7 +107,8 @@ const backOf = (next: NextCard): CardBack | null => (next.kind === 'card' && nex
 
 export function StudyPage({ spaceId, onProgress, onGoToCards, onSessionChange }: Props) {
   const [phase, setPhase] = useState<Phase>('idle')
-  const [scope, setScope] = useState<SetScope>({ kind: 'all' })
+  // The last choice of sets for this language is remembered (D65); the page is remounted when the language changes.
+  const [scope, setScope] = useState<SetScope>(() => loadStudyScope(spaceId))
   const [sets, setSets] = useState<CardSet[]>([])
   const [counts, setCounts] = useState<StudyCounts | null>(null)
   const [lastGrade, setLastGrade] = useState<{ reviewId: string; cardId: string; mode: StudyMode; grade: Grade } | null>(
@@ -147,8 +146,8 @@ export function StudyPage({ spaceId, onProgress, onGoToCards, onSessionChange }:
     call('sets.list', spaceId)
       .then((list) => {
         setSets(list)
-        // The chosen set may have been deleted — then study all cards of the language.
-        setScope((s) => (s.kind === 'set' && !list.some((set) => set.id === s.setId) ? { kind: 'all' } : s))
+        // Chosen sets may have been deleted — they drop out; if none is left, study all cards of the language.
+        setScope((s) => pruneScope(s, list))
       })
       .catch(() => setSets([]))
   }, [spaceId])
@@ -160,6 +159,8 @@ export function StudyPage({ spaceId, onProgress, onGoToCards, onSessionChange }:
       .then((overview) => setSwell(overview.swell))
       .catch(() => setSwell(null))
   }, [phase, spaceId])
+
+  useEffect(() => saveStudyScope(spaceId, scope), [spaceId, scope])
 
   useEffect(() => {
     if (phase !== 'idle') return
@@ -468,18 +469,10 @@ export function StudyPage({ spaceId, onProgress, onGoToCards, onSessionChange }:
             )}
             {counts && <NewToday counts={counts} onLearnMore={() => void learnMore(false)} />}
             <div className="setup-controls">
-              <label className="setup-field scope-picker">
+              <div className="setup-field scope-picker">
                 <span>Study</span>
-                <select value={scopeKey(scope)} onChange={(e) => setScope(scopeFromKey(e.target.value))}>
-                  <option value="all">All cards</option>
-                  {sets.map((set) => (
-                    <option key={set.id} value={`set:${set.id}`}>
-                      {set.name} ({set.cardCount})
-                    </option>
-                  ))}
-                  <option value="none">No set</option>
-                </select>
-              </label>
+                <SetScopePicker sets={sets} scope={scope} onChange={setScope} />
+              </div>
               <div className="setup-field">
                 <span>Answer</span>
                 <div className="length-options" role="radiogroup" aria-label="Answer mode">
@@ -593,15 +586,15 @@ export function StudyPage({ spaceId, onProgress, onGoToCards, onSessionChange }:
     )
   }
 
-  const scopeName =
-    scope.kind === 'none' ? 'No set' : scope.kind === 'set' ? (sets.find((s) => s.id === scope.setId)?.name ?? 'Set') : ''
+  const scopeName = scopeLabel(scope, sets)
+  const scopeTitle = scopeNames(scope, sets).join(', ') || scopeName
   return (
     <section className="page study">
       {/* Session bar — one line: a long set name is cut, buttons don't shrink. */}
       <div className="study-bar">
         <div className="study-bar-info">
           {scope.kind !== 'all' && (
-            <span className="scope-chip" title={scopeName}>
+            <span className="scope-chip" title={scopeTitle}>
               {scopeName}
             </span>
           )}

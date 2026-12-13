@@ -16,10 +16,22 @@ interface SetRow {
   card_count: number
 }
 
-/** SQL condition for the scope: all cards, one set, or "no set". The cards table alias is `c`. */
+/**
+ * SQL condition for the scope: all cards, one set, "no set", or several sets
+ * (with or without "no set", D65). The cards table alias is `c`.
+ */
 export function scopeCondition(scope: SetScope): { sql: string; params: Record<string, string> } {
   if (scope.kind === 'set') return { sql: 'c.set_id = @scopeSetId', params: { scopeSetId: scope.setId } }
   if (scope.kind === 'none') return { sql: 'c.set_id IS NULL', params: {} }
+  if (scope.kind === 'sets') {
+    const params: Record<string, string> = {}
+    scope.setIds.forEach((id, index) => (params[`scopeSet${index}`] = id))
+    const parts = []
+    if (scope.setIds.length > 0) parts.push(`c.set_id IN (${Object.keys(params).map((key) => `@${key}`).join(', ')})`)
+    if (scope.includeUnset) parts.push('c.set_id IS NULL')
+    // An empty choice matches nothing; validation does not let it through, this is only a guard.
+    return { sql: parts.length > 0 ? `(${parts.join(' OR ')})` : '1 = 0', params }
+  }
   return { sql: '1 = 1', params: {} }
 }
 

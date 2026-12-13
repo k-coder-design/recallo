@@ -1856,8 +1856,101 @@ select {
   gap: 4px;
 }
 
-.scope-picker select {
+/* The Study set picker (D65): a button like a select, and a list of sets to tick. */
+.scope-dropdown {
+  position: relative;
   min-width: 220px;
+}
+
+.scope-button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  padding: 7px 10px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.scope-button-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.scope-button-caret {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.scope-popover {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 20;
+  min-width: 100%;
+  max-width: 340px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.scope-list {
+  display: flex;
+  flex-direction: column;
+  max-height: 320px;
+  overflow-y: auto;
+  padding: 4px;
+}
+
+.scope-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 10px;
+  border-radius: 6px;
+  color: var(--text);
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .scope-option:hover {
+    background: var(--surface-2);
+  }
+}
+
+.scope-option input {
+  width: auto;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.scope-option-all {
+  border-bottom: 1px solid var(--border);
+  border-radius: 6px 6px 0 0;
+  margin-bottom: 2px;
+}
+
+.scope-option-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.scope-option-count {
+  color: var(--muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
 }
 
 .scope-chip {
@@ -3119,6 +3212,25 @@ select {
 .sheet-field select {
   flex: 1;
   min-width: 0;
+}
+
+/* The set picker inside the sheet: larger rows, scrolls when there are many sets. */
+.action-sheet .scope-list {
+  max-height: 60vh;
+  padding: 0;
+}
+
+.action-sheet .scope-option {
+  min-height: 48px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  margin: 0;
+  font-size: 17px;
+}
+
+.action-sheet .scope-option:last-child {
+  border-bottom: 0;
 }
 
 @keyframes sheet-up {

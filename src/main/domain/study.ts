@@ -74,7 +74,7 @@ export class StudyService {
     private readonly now: Clock
   ) {}
 
-  /** Scope counters: all cards of the language, a set, or "no set" (GEN-05), within the daily new-word limit (D48). */
+  /** Scope counters: all cards of the language, a set, several sets (D65) or "no set" (GEN-05), within the daily new-word limit (D48). */
   counts(spaceId: SpaceId, scope?: SetScope): StudyCounts {
     const id = spaceIdSchema.parse(spaceId)
     const condition = scopeCondition(scopeSchema.parse(scope))
@@ -130,10 +130,11 @@ export class StudyService {
     let cardId = candidates.find((c) => c !== avoidCardId)
     if (afterNew && cardId !== undefined && !known.includes(cardId)) {
       // New words not back to back (D56): early — already met words that will be back soon anyway;
-      // in a set — also learned words of that set that are closest to review.
+      // in a set (or several chosen sets, D65) — also learned words of those sets that are closest to review.
+      const inSets = scope.kind === 'set' || scope.kind === 'sets'
       const mixIn = pick(
         `(p.state IN (${State.Learning}, ${State.Relearning}) OR ${INTRODUCED}` +
-          (scope.kind === 'set' ? ` OR p.state = ${State.Review})` : ')'),
+          (inSets ? ` OR p.state = ${State.Review})` : ')'),
         `CASE WHEN p.state = ${State.New} THEN p.intro_due ELSE p.due END, c.rowid`
       )
       cardId = mixIn.find((c) => c !== avoidCardId) ?? cardId
